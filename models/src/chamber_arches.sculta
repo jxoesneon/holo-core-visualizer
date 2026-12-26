@@ -1,0 +1,20 @@
+# Tapered Architectural Sci-Fi Chamber Bulkhead Pylon (Z-up, meters)
+# Instanced along wide left/right flanks in Three.js.
+
+_pylon_prof = fillet2d([
+  (-0.85,  0.0, 0.04),
+  ( 0.85,  0.0, 0.04),
+  ( 0.62,  6.5, 0.06),
+  ( 0.48, 12.0, 0.06),
+  (-0.48, 12.0, 0.06),
+  (-0.62,  6.5, 0.06)
+], segs=4)
+
+_pylon_body = extrude2d(_pylon_prof, -0.52, 0.52, plane="xz")
+
+# Subtle recessed vertical groove slots for architectural silhouette
+_slot = box(0.20, 0.40, 2.2)
+pylon = _pylon_body
+  | cut(_slot, at=[(0, -0.48, 3.2), (0, -0.48, 6.2), (0, -0.48, 9.2)])
+  | mat("obsidian_anodized", color=(0.04, 0.06, 0.10), metallic=0.82, roughness=0.48)
+  | pivot("base")

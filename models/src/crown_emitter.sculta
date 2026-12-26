@@ -1,0 +1,29 @@
+# Sculpted Floating Top Crown Array (Z-up, meters)
+# Cradles the custom 0-100% progress shader ring at R=1.68..1.73.
+
+crown_body = revolve([
+  (1.56, -0.025),
+  (1.80, -0.025),
+  (1.84,  0.000),
+  (1.80,  0.032),
+  (1.74,  0.032),
+  (1.72,  0.006),
+  (1.60,  0.006),
+  (1.56,  0.024),
+  (1.56, -0.025)
+], segs=72)
+  | mat("satin_titanium", color=(0.20, 0.28, 0.38), metallic=0.94, roughness=0.25)
+
+_stab_prof = fillet2d([
+  (1.74, -0.045, 0.01),
+  (1.98, -0.012, 0.01),
+  (1.98,  0.028, 0.01),
+  (1.74,  0.048, 0.01)
+], segs=3)
+_stab = extrude2d(_stab_prof, -0.032, 0.032, plane="xz")
+  | mat("machined_chrome", color=(0.60, 0.70, 0.82), metallic=0.96, roughness=0.19)
+
+inst(_stab,
+  at=[(0, 0, 0) for i in range(8)],
+  rot=[(0, 0, i * 45.0) for i in range(8)],
+  name="crown_fin")

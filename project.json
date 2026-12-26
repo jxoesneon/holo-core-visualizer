@@ -1,0 +1,284 @@
+{
+  "contentrating": "Everyone",
+  "description": "3D Holographic Core Audio Visualizer v4.0 with 7 independently remappable visual elements, native Wallpaper Engine Media Integration (Now Playing, Album Art Hologram, Track Progress Crown, Album Art Auto-Color Sync), System Clock/Calendar modes, Stereo L/R & BPM analyzer, and optional LibreHardwareMonitor / OpenHardwareMonitor telemetry (localhost:8085/data.json). 100% pure web assets — zero executables or scripts, offline self-contained.",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0 0.95 1"
+      },
+      "colorpreset": {
+        "order": 1,
+        "text": "Color Source",
+        "type": "combo",
+        "value": "cyber",
+        "options": [
+          { "label": "Cyber Cyan & Violet (Default)", "value": "cyber" },
+          { "label": "Album Art Auto-Color Sync", "value": "album_sync" },
+          { "label": "Nebula Magenta & Ice", "value": "nebula" },
+          { "label": "Solar Amber & Gold", "value": "solar" },
+          { "label": "Emerald Matrix", "value": "emerald" },
+          { "label": "Crimson Pulse", "value": "crimson" },
+          { "label": "Custom Colors", "value": "custom" }
+        ]
+      },
+      "primarycolor": {
+        "order": 2,
+        "text": "Primary Color (Custom)",
+        "type": "color",
+        "value": "0 0.95 1",
+        "condition": "colorpreset.value == 'custom'"
+      },
+      "secondarycolor": {
+        "order": 3,
+        "text": "Secondary Color (Custom)",
+        "type": "color",
+        "value": "0.75 0.15 1",
+        "condition": "colorpreset.value == 'custom'"
+      },
+      "accentcolor": {
+        "order": 4,
+        "text": "Accent / Trail Color (Custom)",
+        "type": "color",
+        "value": "1 0.67 0.17",
+        "condition": "colorpreset.value == 'custom'"
+      },
+      "renderquality": {
+        "order": 5,
+        "text": "Render Quality",
+        "type": "combo",
+        "value": "ultra",
+        "options": [
+          { "label": "Ultra (HDR Kawase + Planar Reflections)", "value": "ultra" },
+          { "label": "High (3-Level Kawase Bloom)", "value": "high" },
+          { "label": "Performance (Direct Render)", "value": "performance" }
+        ]
+      },
+      "floorreflection": {
+        "order": 6,
+        "text": "Real-Time Floor Reflection (Ultra)",
+        "type": "bool",
+        "value": true,
+        "condition": "renderquality.value == 'ultra'"
+      },
+      "glowintensity": {
+        "order": 7,
+        "text": "Bloom & Flare Intensity",
+        "type": "slider",
+        "value": 1.05,
+        "min": 0.2,
+        "max": 2.0,
+        "step": 0.05,
+        "editable": true
+      },
+
+      "group_remap": {
+        "order": 10,
+        "text": "Element Remapping (Assign Signals)",
+        "type": "group",
+        "value": ""
+      },
+      "mapcore": {
+        "order": 11,
+        "text": "Central Core Sphere",
+        "type": "combo",
+        "value": "bass_pulse",
+        "options": [
+          { "label": "Bass Energy Pulse", "value": "bass_pulse" },
+          { "label": "Beat / BPM Heartbeat", "value": "beat_bpm" },
+          { "label": "Album Art Hologram", "value": "album_art" },
+          { "label": "Digital Clock Core", "value": "clock_core" },
+          { "label": "PC CPU Load (Thermal)", "value": "pc_cpu" },
+          { "label": "PC GPU Load & Temp", "value": "pc_gpu" },
+          { "label": "Off", "value": "off" }
+        ]
+      },
+      "mapcrown": {
+        "order": 12,
+        "text": "Top Crown Ring",
+        "type": "combo",
+        "value": "track_progress",
+        "options": [
+          { "label": "Media Track Progress (0–100%)", "value": "track_progress" },
+          { "label": "60-Second Clock Sweep", "value": "clock_seconds" },
+          { "label": "High-Freq Treble Ring", "value": "treble_ring" },
+          { "label": "Stereo L/R Balance Arc", "value": "stereo_balance" },
+          { "label": "PC RAM Usage Gauge", "value": "pc_ram" },
+          { "label": "PC GPU Temp Gauge", "value": "pc_gpu_temp" },
+          { "label": "Off", "value": "off" }
+        ]
+      },
+      "mapradialeq": {
+        "order": 13,
+        "text": "96-Bar Radial Equalizer",
+        "type": "combo",
+        "value": "stereo_full",
+        "options": [
+          { "label": "Full Stereo Spectrum", "value": "stereo_full" },
+          { "label": "Bass Focus", "value": "bass_focus" },
+          { "label": "Mid / Vocal Focus", "value": "mid_focus" },
+          { "label": "Treble / Air Focus", "value": "treble_focus" },
+          { "label": "60-Tick Radial Clock", "value": "clock_60" },
+          { "label": "Track Progress Dial", "value": "track_progress" },
+          { "label": "PC 4-Quadrant (CPU/GPU/RAM/Temp)", "value": "pc_telemetry" },
+          { "label": "Off", "value": "off" }
+        ]
+      },
+      "mappedestaleq": {
+        "order": 14,
+        "text": "128-Bar Pedestal Ring",
+        "type": "combo",
+        "value": "stereo_full",
+        "options": [
+          { "label": "Full Stereo Spectrum", "value": "stereo_full" },
+          { "label": "Bass Foundation", "value": "bass_foundation" },
+          { "label": "Treble Shimmer", "value": "treble_shimmer" },
+          { "label": "Stereo L/R VU Meter", "value": "stereo_balance" },
+          { "label": "Track Progress Rim", "value": "track_progress" },
+          { "label": "PC CPU (L) & RAM (R)", "value": "pc_cpu_ram" },
+          { "label": "Off", "value": "off" }
+        ]
+      },
+      "mapribbons": {
+        "order": 15,
+        "text": "Flanking 3D Plasma Ribbons",
+        "type": "combo",
+        "value": "mid_stereo",
+        "options": [
+          { "label": "Mid / Vocal Stereo Wave", "value": "mid_stereo" },
+          { "label": "Bass Surge Wave", "value": "bass_surge" },
+          { "label": "Treble Harmonics", "value": "treble_harmonics" },
+          { "label": "Dual L/R Channel Waves", "value": "stereo_lr" },
+          { "label": "Ambient Time Tide", "value": "time_tide" },
+          { "label": "PC CPU/GPU/RAM Load Wave", "value": "pc_load_wave" },
+          { "label": "Off", "value": "off" }
+        ]
+      },
+      "mapcomets": {
+        "order": 16,
+        "text": "Comets & Bokeh Field",
+        "type": "combo",
+        "value": "beat_velocity",
+        "options": [
+          { "label": "Beat & High-Freq Velocity", "value": "beat_velocity" },
+          { "label": "Playback-State Reactive", "value": "playback_reactive" },
+          { "label": "Cursor Gravity Swirl", "value": "cursor_gravity" },
+          { "label": "PC CPU/GPU Activity", "value": "pc_activity" },
+          { "label": "Ambient Tranquil Drift", "value": "ambient_drift" },
+          { "label": "Off", "value": "off" }
+        ]
+      },
+      "maphud": {
+        "order": 17,
+        "text": "Background HUD Blades",
+        "type": "combo",
+        "value": "now_playing",
+        "options": [
+          { "label": "Now Playing + Audio Spectrum", "value": "now_playing" },
+          { "label": "System Clock + Audio FFT", "value": "clock_audio" },
+          { "label": "Stereo Audio Analyzer (L/R & dB)", "value": "audio_analyzer" },
+          { "label": "PC Telemetry Monitor", "value": "pc_monitor" },
+          { "label": "Off", "value": "off" }
+        ]
+      },
+
+      "group_audio": {
+        "order": 20,
+        "text": "Audio & Camera",
+        "type": "group",
+        "value": ""
+      },
+      "sensitivity": {
+        "order": 21,
+        "text": "Audio Sensitivity",
+        "type": "slider",
+        "value": 1.4,
+        "min": 0.4,
+        "max": 3.0,
+        "step": 0.1,
+        "editable": true
+      },
+      "smoothing": {
+        "order": 22,
+        "text": "Audio Smoothing",
+        "type": "slider",
+        "value": 0.72,
+        "min": 0.1,
+        "max": 0.95,
+        "step": 0.05,
+        "editable": true
+      },
+      "beatpunch": {
+        "order": 23,
+        "text": "Beat Punch & Camera Shake",
+        "type": "slider",
+        "value": 0.7,
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.1,
+        "editable": true
+      },
+      "cameraorbit": {
+        "order": 24,
+        "text": "Camera Motion Speed",
+        "type": "slider",
+        "value": 0.6,
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.1,
+        "editable": true
+      },
+      "mouseparallax": {
+        "order": 25,
+        "text": "Mouse Parallax",
+        "type": "bool",
+        "value": true
+      },
+      "particledensity": {
+        "order": 26,
+        "text": "Particle Density",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.2,
+        "max": 1.5,
+        "step": 0.1,
+        "editable": true
+      },
+      "idlepulse": {
+        "order": 27,
+        "text": "Gentle Idle Animation (When Silent)",
+        "type": "bool",
+        "value": true
+      },
+
+      "group_telemetry": {
+        "order": 30,
+        "text": "PC Hardware Telemetry (LibreHardwareMonitor)",
+        "type": "group",
+        "value": ""
+      },
+      "telemetryenabled": {
+        "order": 31,
+        "text": "Enable LibreHardwareMonitor / OHM Polling",
+        "type": "bool",
+        "value": false
+      },
+      "telemetryurl": {
+        "order": 32,
+        "text": "Sensor JSON URL (LHM / OHM / Custom)",
+        "type": "textinput",
+        "value": "http://localhost:8085/data.json",
+        "condition": "telemetryenabled.value == true"
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": ["Music", "Sci-Fi", "Abstract", "Technology"],
+  "title": "Holographic Core Audio Visualizer",
+  "type": "web",
+  "version": 4
+}

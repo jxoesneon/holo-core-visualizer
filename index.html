@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Holographic Core — Wallpaper Engine Audio Visualizer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='50%25' r='50%25'%3E%3Cstop offset='0%25' stop-color='%2300f2ff'/%3E%3Cstop offset='60%25' stop-color='%23c026ff'/%3E%3Cstop offset='100%25' stop-color='%23010308'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%23010308'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='url(%23g)' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2300f2ff'/%3E%3C/svg%3E" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #010308; color: #e2f1ff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+      user-select: none;
+    }
+
+    #visualizer-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    }
+
+    #preview-ui {
+      position: fixed; inset: 0; pointer-events: none; z-index: 10;
+      transition: opacity 0.3s ease;
+    }
+    #preview-ui.hidden-ui { opacity: 0; }
+
+    .top-bar {
+      position: absolute; top: 16px; left: 16px; right: 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      pointer-events: none;
+    }
+
+    .brand-pill {
+      pointer-events: auto;
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 8px 14px; border-radius: 999px;
+      background: rgba(4, 10, 22, 0.72);
+      border: 1px solid rgba(0, 242, 255, 0.24);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 6px 28px rgba(0, 0, 0, 0.52);
+    }
+
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #00f2ff; box-shadow: 0 0 12px #00f2ff;
+      animation: pulse-dot 2s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .brand-title { font-size: 12px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: #f0f9ff; }
+    .brand-sub { font-size: 11px; color: #7dd3fc; opacity: 0.86; }
+    .fps-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+      padding: 2px 7px; border-radius: 999px;
+      background: rgba(0, 242, 255, 0.12); border: 1px solid rgba(0, 242, 255, 0.28); color: #7df9ff;
+    }
+
+    .top-actions { pointer-events: auto; display: flex; align-items: center; gap: 8px; }
+
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 13px; border-radius: 10px;
+      background: rgba(4, 10, 22, 0.74); border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #e2f1ff; font-size: 12px; font-weight: 500; cursor: pointer;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    .icon-btn:hover { background: rgba(12, 26, 52, 0.9); border-color: rgba(0, 242, 255, 0.58); color: #fff; }
+    .icon-btn.active {
+      background: rgba(0, 242, 255, 0.18); border-color: rgba(0, 242, 255, 0.78);
+      color: #7df9ff; box-shadow: 0 0 16px rgba(0, 242, 255, 0.22);
+    }
+
+    .bottom-dock {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 8px; padding: 8px 12px; border-radius: 14px;
+      background: rgba(4, 10, 22, 0.76); border: 1px solid rgba(0, 242, 255, 0.22);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6); max-width: calc(100vw - 24px);
+    }
+
+    .dock-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px; border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #e2f1ff; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .dock-btn:hover { background: rgba(0, 242, 255, 0.14); border-color: rgba(0, 242, 255, 0.55); }
+    .dock-btn.primary {
+      background: linear-gradient(135deg, rgba(0, 242, 255, 0.24), rgba(192, 38, 255, 0.3));
+      border-color: rgba(0, 242, 255, 0.62); color: #fff;
+    }
+    .dock-btn.primary.playing {
+      background: linear-gradient(135deg, rgba(0, 242, 255, 0.38), rgba(192, 38, 255, 0.44));
+      box-shadow: 0 0 20px rgba(0, 242, 255, 0.3);
+    }
+
+    .dock-divider { width: 1px; height: 20px; background: rgba(148, 163, 184, 0.22); }
+    .audio-level-pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 0 8px;
+      font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #93c5fd;
+    }
+    .mini-meter { width: 54px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .mini-meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00f2ff, #c026ff, #ffaa2b); transition: width 0.05s linear; }
+
+    #settings-panel {
+      position: absolute; top: 64px; right: 16px; width: 320px;
+      max-height: calc(100vh - 140px); overflow-y: auto; pointer-events: auto;
+      padding: 14px 16px; border-radius: 14px;
+      background: rgba(4, 10, 22, 0.90); border: 1px solid rgba(0, 242, 255, 0.26);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.72); display: none;
+    }
+    #settings-panel.open { display: block; }
+
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .panel-title { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #7df9ff; }
+    .panel-badge {
+      font-size: 10px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(192, 38, 255, 0.2); border: 1px solid rgba(192, 38, 255, 0.45); color: #f5d0fe;
+    }
+
+    details.we-group {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      padding: 6px 0;
+    }
+    details.we-group summary {
+      font-size: 11px; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase;
+      color: #93c5fd; cursor: pointer; padding: 5px 0; list-style: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    details.we-group summary::after { content: '+'; color: #00f2ff; font-size: 13px; }
+    details.we-group[open] summary::after { content: '−'; }
+    details.we-group .group-body { padding: 6px 0 4px; }
+
+    .control-group { margin-bottom: 9px; }
+    .control-label {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: #cbd5e1; margin-bottom: 4px;
+    }
+    .control-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #7dd3fc; }
+
+    select.we-select {
+      width: 100%; height: 30px; padding: 0 9px; border-radius: 8px;
+      background: rgba(12, 20, 38, 0.94); border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #f8fafc; font-size: 11.5px; outline: none; cursor: pointer;
+    }
+    select.we-select:focus { border-color: #00f2ff; }
+
+    .color-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+    .color-chip { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; color: #94a3b8; }
+    .color-chip input[type="color"] {
+      width: 100%; height: 24px; border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 6px; background: transparent; cursor: pointer; padding: 0;
+    }
+
+    input[type="range"].we-range { width: 100%; accent-color: #00f2ff; cursor: pointer; height: 4px; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 0; font-size: 11.5px; color: #cbd5e1; cursor: pointer;
+    }
+    .toggle-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: #00f2ff; cursor: pointer; }
+
+    .hint-line { margin-top: 10px; font-size: 10px; color: #64748b; text-align: center; }
+
+    .toast {
+      position: fixed; top: 66px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      padding: 8px 16px; border-radius: 999px;
+      background: rgba(6, 16, 36, 0.94); border: 1px solid rgba(0, 242, 255, 0.48);
+      color: #e0f2fe; font-size: 12px; pointer-events: none; opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease; z-index: 30;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #unhide-btn { position: fixed; bottom: 14px; right: 14px; z-index: 20; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+    #unhide-btn.visible { opacity: 0.55; pointer-events: auto; }
+    #unhide-btn.visible:hover { opacity: 1; }
+    #audio-file-input { display: none; }
+
+    @media (max-width: 640px) {
+      .brand-sub, .fps-badge { display: none; }
+      #settings-panel { left: 12px; right: 12px; width: auto; }
+      .dock-divider { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="visualizer-canvas"></canvas>
+
+  <!-- Browser Preview UI (automatically hidden inside Wallpaper Engine) -->
+  <div id="preview-ui">
+    <div class="top-bar">
+      <div class="brand-pill">
+        <span class="status-dot" id="status-dot"></span>
+        <span class="brand-title">Holographic Core</span>
+        <span class="brand-sub" id="mode-label">HDR Kawase Bloom · Demo Pulse</span>
+        <span class="fps-badge" id="fps-badge">-- FPS</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-settings" type="button">Properties</button>
+        <button class="icon-btn" id="btn-hide-ui" type="button" title="Hide UI (H)">Hide UI</button>
+      </div>
+    </div>
+
+    <div id="settings-panel">
+      <div class="panel-header">
+        <span class="panel-title">Wallpaper Properties</span>
+        <span class="panel-badge">v4.0</span>
+      </div>
+
+      <details class="we-group" open>
+        <summary>Theme &amp; Quality</summary>
+        <div class="group-body">
+          <div class="control-group">
+            <div class="control-label"><span>Color Source (Keys 1–5)</span></div>
+            <select id="prop-theme" class="we-select">
+              <option value="cyber">Cyber Cyan &amp; Violet (Default)</option>
+              <option value="album_sync">Album Art Auto-Color Sync</option>
+              <option value="nebula">Nebula Magenta &amp; Ice</option>
+              <option value="solar">Solar Amber &amp; Gold</option>
+              <option value="emerald">Emerald Matrix</option>
+              <option value="crimson">Crimson Pulse</option>
+              <option value="custom">Custom Colors</option>
+            </select>
+            <div id="custom-colors-group" style="display:none;">
+              <div class="color-row">
+                <label class="color-chip">Primary<input type="color" id="prop-primary" value="#00f2ff" /></label>
+                <label class="color-chip">Secondary<input type="color" id="prop-secondary" value="#c026ff" /></label>
+                <label class="color-chip">Accent<input type="color" id="prop-accent" value="#ffaa2b" /></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Render Quality</span></div>
+            <select id="prop-quality" class="we-select">
+              <option value="ultra">Ultra (HDR Kawase + Planar Reflections)</option>
+              <option value="high">High (3-Level Kawase Bloom)</option>
+              <option value="performance">Performance (Direct Render)</option>
+            </select>
+          </div>
+          <label class="toggle-row">
+            <span>Real-Time Floor Reflection</span>
+            <input type="checkbox" id="prop-reflection" checked />
+          </label>
+        </div>
+      </details>
+
+      <details class="we-group" open>
+        <summary>Element Remapping (7 Slots)</summary>
+        <div class="group-body">
+          <div class="control-group">
+            <div class="control-label"><span>Central Core Sphere</span></div>
+            <select id="map-core" class="we-select">
+              <option value="bass_pulse">Bass Energy Pulse</option>
+              <option value="beat_bpm">Beat / BPM Heartbeat</option>
+              <option value="album_art">Album Art Hologram</option>
+              <option value="clock_core">Digital Clock Core</option>
+              <option value="pc_cpu">PC CPU Load (Thermal)</option>
+              <option value="pc_gpu">PC GPU Load &amp; Temp</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>Top Crown Ring</span></div>
+            <select id="map-crown" class="we-select">
+              <option value="track_progress">Media Track Progress (0–100%)</option>
+              <option value="clock_seconds">60-Second Clock Sweep</option>
+              <option value="treble_ring">High-Freq Treble Ring</option>
+              <option value="stereo_balance">Stereo L/R Balance Arc</option>
+              <option value="pc_ram">PC RAM Usage Gauge</option>
+              <option value="pc_gpu_temp">PC GPU Temp Gauge</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>96-Bar Radial EQ</span></div>
+            <select id="map-radial" class="we-select">
+              <option value="stereo_full">Full Stereo Spectrum</option>
+              <option value="bass_focus">Bass Focus</option>
+              <option value="mid_focus">Mid / Vocal Focus</option>
+              <option value="treble_focus">Treble / Air Focus</option>
+              <option value="clock_60">60-Tick Radial Clock</option>
+              <option value="track_progress">Track Progress Dial</option>
+              <option value="pc_telemetry">PC 4-Quadrant (CPU/GPU/RAM/Temp)</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>128-Bar Pedestal Ring</span></div>
+            <select id="map-pedestal" class="we-select">
+              <option value="stereo_full">Full Stereo Spectrum</option>
+              <option value="bass_foundation">Bass Foundation</option>
+              <option value="treble_shimmer">Treble Shimmer</option>
+              <option value="stereo_balance">Stereo L/R VU Meter</option>
+              <option value="track_progress">Track Progress Rim</option>
+              <option value="pc_cpu_ram">PC CPU (L) &amp; RAM (R)</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>Flanking 3D Ribbons</span></div>
+            <select id="map-ribbons" class="we-select">
+              <option value="mid_stereo">Mid / Vocal Stereo Wave</option>
+              <option value="bass_surge">Bass Surge Wave</option>
+              <option value="treble_harmonics">Treble Harmonics</option>
+              <option value="stereo_lr">Dual L/R Channel Waves</option>
+              <option value="time_tide">Ambient Time Tide</option>
+              <option value="pc_load_wave">PC CPU/GPU/RAM Load Wave</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>Comets &amp; Bokeh Field</span></div>
+            <select id="map-comets" class="we-select">
+              <option value="beat_velocity">Beat &amp; High-Freq Velocity</option>
+              <option value="playback_reactive">Playback-State Reactive</option>
+              <option value="cursor_gravity">Cursor Gravity Swirl</option>
+              <option value="pc_activity">PC CPU/GPU Activity</option>
+              <option value="ambient_drift">Ambient Tranquil Drift</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>Background HUD Blades</span></div>
+            <select id="map-hud" class="we-select">
+              <option value="now_playing">Now Playing + Audio Spectrum</option>
+              <option value="clock_audio">System Clock + Audio FFT</option>
+              <option value="audio_analyzer">Stereo Audio Analyzer (L/R &amp; dB)</option>
+              <option value="pc_monitor">PC Telemetry Monitor</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <details class="we-group">
+        <summary>Audio &amp; Motion</summary>
+        <div class="group-body">
+          <div class="control-group">
+            <div class="control-label"><span>Audio Sensitivity</span><span class="control-val" id="val-sensitivity">1.4x</span></div>
+            <input type="range" id="prop-sensitivity" class="we-range" min="0.4" max="3.0" step="0.1" value="1.4" />
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>Audio Smoothing</span><span class="control-val" id="val-smoothing">0.72</span></div>
+            <input type="range" id="prop-smoothing" class="we-range" min="0.1" max="0.95" step="0.05" value="0.72" />
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>Bloom &amp; Flare Intensity</span><span class="control-val" id="val-glow">1.05x</span></div>
+            <input type="range" id="prop-glow" class="we-range" min="0.2" max="2.0" step="0.05" value="1.05" />
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>Beat Punch &amp; Shake</span><span class="control-val" id="val-beatpunch">0.7x</span></div>
+            <input type="range" id="prop-beatpunch" class="we-range" min="0.0" max="1.5" step="0.1" value="0.7" />
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>Camera Motion Speed</span><span class="control-val" id="val-orbit">0.6x</span></div>
+            <input type="range" id="prop-orbit" class="we-range" min="0.0" max="2.0" step="0.1" value="0.6" />
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>Particle Density</span><span class="control-val" id="val-density">100%</span></div>
+            <input type="range" id="prop-density" class="we-range" min="0.2" max="1.5" step="0.1" value="1.0" />
+          </div>
+          <label class="toggle-row"><span>Mouse Parallax</span><input type="checkbox" id="prop-parallax" checked /></label>
+          <label class="toggle-row"><span>Idle Pulse When Silent</span><input type="checkbox" id="prop-idle" checked /></label>
+        </div>
+      </details>
+
+      <details class="we-group">
+        <summary>PC Telemetry (Optional)</summary>
+        <div class="group-body">
+          <label class="toggle-row">
+            <span>Enable LHM / OHM Polling</span>
+            <input type="checkbox" id="prop-tel-enabled" />
+          </label>
+          <label class="toggle-row">
+            <span>Simulate PC Telemetry (Preview)</span>
+            <input type="checkbox" id="prop-tel-sim" />
+          </label>
+          <div class="hint-line" style="text-align:left; margin-top:6px;">
+            Install open-source <strong>LibreHardwareMonitor</strong> (Admin) → Options → Remote Web Server → Run (<code>localhost:8085</code>). Zero scripts bundled.
+          </div>
+        </div>
+      </details>
+
+      <div class="hint-line">Keys: H hide UI · Space synth demo · 1–5 themes</div>
+    </div>
+
+    <div class="bottom-dock">
+      <button class="dock-btn primary" id="btn-synth" type="button">Play Synth Demo</button>
+      <button class="dock-btn" id="btn-upload" type="button">Load Audio File</button>
+      <button class="dock-btn" id="btn-mic" type="button">Mic Input</button>
+      <div class="dock-divider"></div>
+      <div class="audio-level-pill">
+        <span>BASS</span>
+        <div class="mini-meter"><div class="mini-meter-fill" id="mini-meter-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="icon-btn" id="unhide-btn" type="button">Show UI (H)</button>
+  <input type="file" id="audio-file-input" accept="audio/*" />
+  <div class="toast" id="toast"></div>
+
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="vendor/GLTFLoader.js"></script>
+  <script defer src="js/models-bundle.js"></script>
+  <script defer src="js/audio-engine.js"></script>
+  <script defer src="js/signal-hub.js"></script>
+  <script defer src="js/post-pipeline.js"></script>
+  <script defer src="js/scene-core.js"></script>
+  <script defer src="js/scene-equalizers.js"></script>
+  <script defer src="js/scene-chamber.js"></script>
+  <script defer src="js/scene-ribbons.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>

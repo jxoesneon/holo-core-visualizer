@@ -1,0 +1,87 @@
+# Holographic Emitter Pedestal — Sculta Parametric CAD (Z-up, meters)
+# Sits flush on z=0.0; matches Three.js FLOOR_Y=-2.24 after glTF Y-up export.
+
+# 1. Stepped machined turbine housing via closed revolve profile
+pedestal_base = revolve([
+  (2.28, 0.00),
+  (3.56, 0.00),
+  (3.56, 0.06),
+  (3.42, 0.14),
+  (3.16, 0.14),
+  (3.12, 0.21),
+  (2.94, 0.28),
+  (2.74, 0.28),
+  (2.64, 0.38),
+  (2.42, 0.38),
+  (2.38, 0.33),
+  (2.28, 0.33),
+  (2.28, 0.00)
+], segs=72)
+  | mat("obsidian_anodized", color=(0.06, 0.08, 0.12), metallic=0.90, roughness=0.34)
+  | intent("seated")
+
+# 2. Bright machined chrome bevel collar ringing the emitter lip
+emitter_collar = revolve([
+  (2.40, 0.37),
+  (2.66, 0.37),
+  (2.68, 0.41),
+  (2.60, 0.44),
+  (2.46, 0.44),
+  (2.40, 0.40),
+  (2.40, 0.37)
+], segs=72)
+  | mat("machined_chrome", color=(0.56, 0.64, 0.74), metallic=0.96, roughness=0.18)
+
+# 3. Recessed gunmetal cooling step ring
+trim_ring = revolve([
+  (2.78, 0.25),
+  (2.98, 0.25),
+  (3.04, 0.30),
+  (2.96, 0.33),
+  (2.78, 0.33),
+  (2.78, 0.25)
+], segs=72)
+  | mat("satin_titanium", color=(0.20, 0.26, 0.34), metallic=0.94, roughness=0.28)
+
+# 4. Twelve contoured armor buttresses / cooling fins around pedestal skirt
+_fin_profile = fillet2d([
+  (2.86, 0.02, 0.01),
+  (3.50, 0.02, 0.02),
+  (3.46, 0.14, 0.03),
+  (3.14, 0.26, 0.03),
+  (2.90, 0.28, 0.02),
+  (2.86, 0.22, 0.01)
+], segs=4)
+_fin = extrude2d(_fin_profile, -0.075, 0.075, plane="xz")
+  | mat("satin_titanium", color=(0.18, 0.24, 0.32), metallic=0.93, roughness=0.26)
+
+inst(_fin,
+  at=[(0, 0, 0) for i in range(12)],
+  rot=[(0, 0, i * 30.0) for i in range(12)],
+  name="buttress_fin")
+
+# 5. Twenty-four micro fastener bolts on lower flange
+_bolt = cyl(0.032, 0.045, segs=6, z0=0.115)
+  | mat("machined_chrome", color=(0.68, 0.74, 0.82), metallic=0.96, roughness=0.20)
+inst(_bolt,
+  at=[(3.28 * cos(2 * pi * i / 24), 3.28 * sin(2 * pi * i / 24), 0.0) for i in range(24)],
+  name="flange_bolt")
+
+# 6. Four armored diagonal floor power conduits (+/- 39 deg from +/-Y)
+_conduit_prof = fillet2d([
+  (-0.14, 0.00, 0.01),
+  (0.14, 0.00, 0.01),
+  (0.11, 0.075, 0.02),
+  (-0.11, 0.075, 0.02)
+], segs=3)
+_conduit_arm = extrude2d(_conduit_prof, 3.26, 13.5, plane="xz")
+  | mat("obsidian_anodized", color=(0.05, 0.07, 0.11), metallic=0.88, roughness=0.38)
+_clamp = box(0.32, 0.18, 0.095, z0=0.0)
+  | bevel(vertical, 0.015, segs=2)
+  | mat("satin_titanium", color=(0.24, 0.30, 0.38), metallic=0.94, roughness=0.24)
+_conduit = _conduit_arm | add(_clamp, at=[(0, 3.52, 0), (0, 5.2, 0), (0, 7.6, 0)])
+
+inst(_conduit,
+  at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)],
+  rot=[(0, 0, 39), (0, 0, -39), (0, 0, 141), (0, 0, -141)],
+  name="power_conduit")
